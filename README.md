@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/pharmsight-logo.png" alt="PharmSight Research & Analytics" height="72" />
+</p>
+
 # Pharmsight — AI-Powered Pharmaceutical Document Assistant
 
 An AI-powered full-stack web application that allows **Super Admins** to upload pharmaceutical PDF, DOCX, or TXT documents, generate structured summaries, and manage user-level document access, while **Standard Users** explore permitted reports through a **ChatGPT-style** interface powered by **Traditional Vector RAG** (chunking + `gemini-embedding-2` + PostgreSQL + cosine similarity).

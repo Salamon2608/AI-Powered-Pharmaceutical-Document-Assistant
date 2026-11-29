@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/pharmsight-logo.png" alt="PharmSight Research & Analytics" height="64" />
+</p>
+
 # Pharmsight — System Architecture Design
 
 This document describes the architecture, PostgreSQL data model, RBAC & Document ACL security model, Traditional Vector RAG pipeline, and visual diagrams for the **Pharmsight AI-Powered Pharmaceutical Document Assistant**.
