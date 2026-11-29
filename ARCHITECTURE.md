@@ -15,7 +15,7 @@ This document describes the architecture, PostgreSQL data model, RBAC & Document
 - **4. Retrieval & Grounded Output (`ai_service.py`)**: Incoming questions pass `_require_document_access()`, are embedded, scored against `document_chunks` via cosine similarity to select the **Top-5** chunks, combined with the last 8 chat turns, and answered by `gemini-3.5-flash-lite` (with automatic `gemini-3.5-flash` fallback).
 
 ### 1.2 Four-Pillar System & Text Extraction View
-![PharmSight System Architecture Infographic (2)](docs/PharmSight%20System%20Architecture%20Infographic%20(2).png)
+![Pharmsight System Architecture Infographic (2)](docs/Pharmsight%20System%20Architecture%20Infographic%20(2).png)
 
 - Highlights vertical boundaries across Authentication/RBAC, Multi-Format Extraction, PostgreSQL Vector & History Storage, and Grounded LLM Output (`temp=0.2`).
 - Standard users are blocked (`403 Forbidden`) from upload, delete, summarize, and ACL management endpoints.
