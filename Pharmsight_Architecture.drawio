@@ -1,0 +1,253 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" modified="2026-11-29T18:30:00.000Z" agent="ChatGPT" version="24.7.17" type="device">
+  <diagram id="full-system" name="Full System Architecture">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="1000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="Pharmsight — Full System Architecture, Text Extraction, Vector DB &amp;amp; RAG Output" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#164F83;fontSize=26;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="15" width="1500" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="Complete flow: RBAC Auth → PDF/DOCX/TXT Extraction → Chunking &amp;amp; Gemini Embeddings → PostgreSQL Vector Store → Cosine Top-5 Grounded Output" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#52647C;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="38" y="52" width="1500" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="&lt;b&gt;1. CLIENT INTERFACES &amp;amp; RBAC AUTHENTICATION (React + FastAPI + HS256 JWT)&#10;&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F7FC;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#164F83;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="95" width="1530" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="&lt;b&gt;AUTH — Login &amp;amp; Sign Up (LoginView)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;POST /api/auth/register (role='user')&lt;br&gt;POST /api/auth/login → HS256 JWT&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#9CB6D2;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="340" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="340" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="&lt;b&gt;ADMIN UI — Super Admin Workbench (super_admin)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Upload PDF/DOCX/TXT • Generate Summary&lt;br&gt;Set User Access (All / Selected) • Delete Docs&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="450" y="130" width="500" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="" style="rounded=1;arcSize=10;fillColor=#E45B1B;strokeColor=#E45B1B;" vertex="1" parent="1">
+          <mxGeometry x="450" y="130" width="500" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="&lt;b&gt;USER UI — User ChatGPT-Style UI (user)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;View Permitted Docs &amp;amp;amp; Summary Drawer&lt;br&gt;Ask Questions • Multi-Session Chat History&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8ABFB6;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="130" width="520" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="" style="rounded=1;arcSize=10;fillColor=#087F73;strokeColor=#087F73;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="130" width="520" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="5" target="7">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="7" target="9">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="&lt;b&gt;2. TEXT EXTRACTION (document_parser.py)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F5F9FD;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#E65316;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="275" width="495" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="&lt;b&gt;3. VECTOR DB STORAGE (PostgreSQL + RAG)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F4FAF8;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#087F73;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="550" y="275" width="495" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="&lt;b&gt;4. RETRIEVAL &amp;amp; GROUNDED OUTPUT (ai_service.py)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F7F6FD;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#6925D5;fontSize=16;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1065" y="275" width="500" height="680" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="&lt;b&gt;VALIDATE — Validation Gate (POST /upload)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Checks extension (.pdf, .docx, .txt)&lt;br&gt;Enforces non-empty &amp;amp;amp; ≤ 10 MB (400/413)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="55" y="325" width="455" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="55" y="325" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="&lt;b&gt;PDF &amp;amp; TXT Extractors&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;PDF: PyMuPDF page.get_text(&quot;text&quot;) + page_count&lt;br&gt;TXT: utf-8-sig → utf-8 → cp1252 → latin-1&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="55" y="450" width="455" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="55" y="450" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="&lt;b&gt;DOCX Extractor (python-docx)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Walks body XML in reading order&lt;br&gt;Extracts CT_P paragraphs + CT_Tbl tables (&quot; | &quot;)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="55" y="595" width="455" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="55" y="595" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="&lt;b&gt;CLEAN TEXT — Clean Text &amp;amp; Empty Guard&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Strips whitespace; rejects 0-char / scanned PDFs&lt;br&gt;Outputs ParsedDocument(text, char_count)&lt;br&gt;Ready for Chunking &amp;amp;amp; PostgreSQL Storage&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="55" y="725" width="455" height="145" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="55" y="725" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="16" target="18">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="18" target="20">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="20" target="22">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="&lt;b&gt;CHUNKING — Line-Aware Chunking (rag_service.py)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;chunk_text(CHUNK_SIZE=1200, OVERLAP=200)&lt;br&gt;Prefers newline breaks so table rows stay intact&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8ABFB6;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="325" width="455" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="" style="rounded=1;arcSize=10;fillColor=#087F73;strokeColor=#087F73;" vertex="1" parent="1">
+          <mxGeometry x="570" y="325" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="&lt;b&gt;EMBEDDINGS — Vector Embedding (Gemini / OpenAI)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;embed_texts() batches chunks (size 32)&lt;br&gt;gemini-embedding-2 → 3072-dim float vectors&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A1E8;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="455" width="455" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="" style="rounded=1;arcSize=10;fillColor=#6925D5;strokeColor=#6925D5;" vertex="1" parent="1">
+          <mxGeometry x="570" y="455" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="31" value="&lt;b&gt;VECTOR DB — PostgreSQL: documents &amp;amp; document_chunks&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;documents: extracted_text, summary, access_mode&lt;br&gt;document_chunks: chunk_index, content, embedding_json&lt;br&gt;document_access: per-user ACL grants&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8ABFB6;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="590" width="455" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="32" value="" style="rounded=1;arcSize=10;fillColor=#087F73;strokeColor=#087F73;" vertex="1" parent="1">
+          <mxGeometry x="570" y="590" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="33" value="&lt;b&gt;HISTORY DB — PostgreSQL: chat_sessions &amp;amp; messages&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Isolates multi-session history by user_id&lt;br&gt;Preserves all past threads on New Chat&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="745" width="455" height="125" as="geometry" />
+        </mxCell>
+        <mxCell id="34" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="570" y="745" width="455" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="35" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="27" target="29">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="36" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="29" target="31">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="37" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="31" target="33">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="38" value="&lt;b&gt;STEP 1 — ACL Check &amp;amp; Query Embedding&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;_require_document_access() (403 if restricted)&lt;br&gt;Embeds user question via gemini-embedding-2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="325" width="460" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="39" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="325" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="40" value="&lt;b&gt;STEP 2 — Cosine Similarity Search (Top-5)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Scores all document_chunks for the document&lt;br&gt;Selects Top-5 chunks ordered by chunk_index&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#8ABFB6;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="460" width="460" height="115" as="geometry" />
+        </mxCell>
+        <mxCell id="41" value="" style="rounded=1;arcSize=10;fillColor=#087F73;strokeColor=#087F73;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="460" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="42" value="&lt;b&gt;STEP 3 — Grounded LLM Generation (temp = 0.2)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Top-5 chunks + last 8 turns + QA_SYSTEM_PROMPT&lt;br&gt;gemini-3.5-flash-lite (3.5-flash fallback on 503)&lt;br&gt;Also powers cached 4-section Summary (/summarize)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B9A1E8;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="595" width="460" height="135" as="geometry" />
+        </mxCell>
+        <mxCell id="43" value="" style="rounded=1;arcSize=10;fillColor=#6925D5;strokeColor=#6925D5;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="595" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="44" value="&lt;b&gt;OUTPUT — Proper Formatted Output &amp;amp; Persistence&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Saves user &amp;amp;amp; assistant messages to PostgreSQL&lt;br&gt;Returns AskResponse(session_id, answer, history)&lt;br&gt;Renders clean Markdown headings, bullets &amp;amp;amp; bold&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="750" width="460" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="45" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="1085" y="750" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="46" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="38" target="40">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="47" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="40" target="42">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="48" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="42" target="44">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="49" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#164F83;strokeWidth=2;" edge="1" parent="1" source="5" target="16">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="50" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#164F83;strokeWidth=2;" edge="1" parent="1" source="22" target="27">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="51" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#087F73;strokeWidth=2;" edge="1" parent="1" source="31" target="38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="52" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#087F73;strokeWidth=2;" edge="1" parent="1" source="9" target="38">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="text-extraction" name="Text Extraction Architecture">
+    <mxGraphModel dx="1600" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1600" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="53" value="Pharmsight — Text Extraction Architecture (document_parser.py)" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#164F83;fontSize=26;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="35" y="18" width="1500" height="38" as="geometry" />
+        </mxCell>
+        <mxCell id="54" value="In-memory byte validation, format-specific parsing (PDF, DOCX, TXT), and empty/scanned document protection" style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;strokeColor=none;fillColor=none;fontColor=#52647C;fontSize=14;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="38" y="56" width="1500" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="55" value="&lt;b&gt;1. Multipart Upload (bytes)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;POST /api/documents/upload (Super Admin)&lt;br&gt;await file.read() reads raw bytes in memory&lt;br&gt;No temporary files written to disk&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="125" width="430" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="56" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="40" y="125" width="430" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="57" value="&lt;b&gt;2. Security &amp;amp; Size Validation&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Strips directory path via Path(filename).name&lt;br&gt;Checks extension in {.pdf, .docx, .txt}&lt;br&gt;Enforces non-empty &amp;amp;amp; size ≤ 10 MB&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="550" y="125" width="530" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="58" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="550" y="125" width="530" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="59" value="&lt;b&gt;REJECT — Validation Error&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;400: Unsupported extension / empty file&lt;br&gt;413: Exceeds 10 MB limit&lt;br&gt;403: Non-Super Admin user&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFF3F2;strokeColor=#F1A6A0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="125" width="400" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="60" value="" style="rounded=1;arcSize=10;fillColor=#C62828;strokeColor=#C62828;" vertex="1" parent="1">
+          <mxGeometry x="1160" y="125" width="400" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="61" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="55" target="57">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="62" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="57" target="59">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="63" value="&lt;b&gt;PDF Extractor (_extract_pdf_text)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Library: PyMuPDF (fitz)&lt;br&gt;Opens byte stream: fitz.open(stream, 'pdf')&lt;br&gt;Checks page_count &amp;amp;gt; 0&lt;br&gt;Calls page.get_text('text').strip() per page&lt;br&gt;Joins non-empty pages with '\n\n'&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="345" width="460" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="64" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="40" y="345" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="65" value="&lt;b&gt;DOCX Extractor (_extract_docx_text)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Library: python-docx&lt;br&gt;Opens stream: docx.Document(BytesIO)&lt;br&gt;Walks doc.element.body.iterchildren()&lt;br&gt;Extracts CT_P paragraphs in order&lt;br&gt;Formats CT_Tbl table rows with ' | '&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="570" y="345" width="460" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="66" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="570" y="345" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="67" value="&lt;b&gt;TXT Extractor (_extract_txt_text)&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Standard Python multi-encoding decoder&lt;br&gt;Tries utf-8-sig (strips BOM)&lt;br&gt;Falls back to utf-8 → cp1252 → latin-1&lt;br&gt;Preserves line breaks &amp;amp;amp; table spacing&lt;br&gt;Raises 400 if binary / undecodable&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#D8A27F;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="345" width="460" height="205" as="geometry" />
+        </mxCell>
+        <mxCell id="68" value="" style="rounded=1;arcSize=10;fillColor=#E65316;strokeColor=#E65316;" vertex="1" parent="1">
+          <mxGeometry x="1100" y="345" width="460" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="69" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="57" target="63">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="70" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="57" target="65">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="71" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="57" target="67">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="72" value="&lt;b&gt;3. Readable Content Guard&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;cleaned = text.strip()&lt;br&gt;Rejects 0-character output (blank TXT or scanned image-only PDF) with 400 Bad Request&lt;br&gt;Computes char_count = len(cleaned)&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#B8CBE0;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="240" y="650" width="570" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="73" value="" style="rounded=1;arcSize=10;fillColor=#164F83;strokeColor=#164F83;" vertex="1" parent="1">
+          <mxGeometry x="240" y="650" width="570" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="74" value="&lt;b&gt;4. ParsedDocument → Vector RAG &amp;amp; DB&lt;/b&gt;&lt;br&gt;&lt;font style='font-size:12px;font-weight:normal;color:#40536D'&gt;Returns ParsedDocument(filename, file_type, text, char_count, page_count)&lt;br&gt;Saved to PostgreSQL documents table&lt;br&gt;Passed to chunk_text() → gemini-embedding-2&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2FBF8;strokeColor=#8ABFB6;strokeWidth=1.5;align=left;verticalAlign=top;spacingLeft=12;spacingRight=10;spacingTop=10;fontColor=#10243E;fontSize=15;fontStyle=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="900" y="650" width="620" height="165" as="geometry" />
+        </mxCell>
+        <mxCell id="75" value="" style="rounded=1;arcSize=10;fillColor=#087F73;strokeColor=#087F73;" vertex="1" parent="1">
+          <mxGeometry x="900" y="650" width="620" height="6" as="geometry" />
+        </mxCell>
+        <mxCell id="76" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="63" target="72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="77" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="65" target="72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="78" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="67" target="72">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="79" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#43566F;strokeWidth=2;" edge="1" parent="1" source="72" target="74">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
