@@ -6,6 +6,8 @@
 
 This document describes the architecture, PostgreSQL data model, RBAC & Document ACL security model, Traditional Vector RAG pipeline, and visual diagrams for the **Pharmsight AI-Powered Pharmaceutical Document Assistant**.
 
+> **Interactive Repository Diagram:** https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant
+
 ---
 
 ## 1. Visual Architecture & Detailed Diagram Walkthroughs

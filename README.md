@@ -6,7 +6,7 @@
 
 An AI-powered full-stack web application that allows **Super Admins** to upload pharmaceutical PDF, DOCX, or TXT documents, generate structured summaries, and manage user-level document access, while **Standard Users** explore permitted reports through a **ChatGPT-style** interface powered by **Traditional Vector RAG** (chunking + `gemini-embedding-2` + PostgreSQL + cosine similarity).
 
-> See [ARCHITECTURE.md](ARCHITECTURE.md) and [Pharmsight_Project_and_Architecture_Document.docx](Pharmsight_Project_and_Architecture_Document.docx) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
+> See [ARCHITECTURE.md](ARCHITECTURE.md), [Pharmsight_Project_and_Architecture_Document.docx](Pharmsight_Project_and_Architecture_Document.docx), and the interactive [GitDiagram](https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
 
 ## Key Features
 
