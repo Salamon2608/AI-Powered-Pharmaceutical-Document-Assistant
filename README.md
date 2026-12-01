@@ -121,10 +121,24 @@ New standard user accounts can also be created directly from the **Create Accoun
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
 ```
+All **11 automated tests** cover auth/RBAC, document ACLs, PDF/DOCX/TXT parsing, Vision OCR on scanned PDFs, multi-session chat history, and cosine similarity retrieval.
+
+## Hybrid OCR & `pgvector` Architecture
+
+- **Hybrid PDF Extraction (`document_parser.py` + `ai_service.py`)**:
+  - **Digital PDFs (`>= 40` chars/page)**: Extracted via PyMuPDF (`fitz`), with complex tables extracted into pipe-delimited rows via `pdfplumber`.
+  - **Scanned / Image-Only PDFs (`< 40` chars/page)**: Rendered in memory at `200` DPI (`page.get_pixmap(dpi=200)`) and transcribed verbatim into Markdown + tables via **Gemini Vision (`gemini-3.5-flash-lite`)** (or OpenAI Vision when `AI_PROVIDER=openai`), capped at `MAX_OCR_PAGES=15` and flagged via `documents.ocr_used` (`· OCR` badge in UI).
+- **Vector Storage (`database.py` + `rag_service.py`)**:
+  - On startup, `init_db()` checks `pg_available_extensions` for `vector`. When `pgvector` is installed on PostgreSQL, `document_chunks.embedding` (`vector(3072)`) and native SQL cosine distance (`embedding <=> CAST(:qvec AS vector)`) are used; otherwise it automatically falls back to `embedding_json` + Python cosine similarity.
 
 ## Sample Data
 
-Use `sample_data/Pharma_Market_Research_Report_Nov2026.docx`, `sample_data/pharmsight_market_report_2025.pdf`, or `sample_data/pharmsight_market_report_2025.txt` to test summarization and example questions such as:
+Use any of the included sample files under `sample_data/`:
+- `sample_data/Pharma_Market_Research_Report_Nov2026.docx` (multi-table market report)
+- `sample_data/scanned_pharma_sample.pdf` (image-only scanned PDF for testing Vision OCR)
+- `sample_data/pharmsight_market_report_2025.pdf` / `.txt`
+
+Example questions to test:
 - *What are the key findings of this report?*
 - *Which pharmaceutical products are mentioned?*
 - *What are the major market opportunities?*

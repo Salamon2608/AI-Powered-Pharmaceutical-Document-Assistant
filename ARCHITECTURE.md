@@ -141,10 +141,15 @@ sequenceDiagram
 
     Admin->>UI: Upload PDF / DOCX / TXT
     UI->>API: POST /api/documents/upload (Bearer JWT)
-    API->>API: Validate, extract text & chunk (1200/200)
+    API->>API: Validate & extract (PyMuPDF + pdfplumber)
+    opt Scanned PDF page (< 40 chars)
+        API->>AI: Render 200-DPI PNG -> Vision OCR (extract_text_from_image)
+        AI-->>API: Transcribed text & Markdown tables (ocr_used=true)
+    end
+    API->>API: Chunk text (1200 chars / 200 overlap)
     API->>AI: Embed chunks (gemini-embedding-2, 3072-dim)
     AI-->>API: Vector embeddings
-    API->>DB: INSERT documents + document_chunks
+    API->>DB: INSERT documents + document_chunks (pgvector / JSON)
     API-->>UI: 201 Created (DocumentOut)
 
     Admin->>UI: Click Generate Summary
@@ -159,7 +164,7 @@ sequenceDiagram
     API->>DB: Verify DocumentAccess + load document_chunks
     API->>AI: Embed question (gemini-embedding-2)
     AI-->>API: Query vector
-    API->>API: Cosine similarity -> Top-5 chunks
+    API->>DB: Top-5 search (pgvector <=> SQL or Python cosine)
     API->>AI: Top-5 chunks + 8 turns + grounded prompt
     AI-->>API: Grounded answer
     API->>DB: INSERT chat_session (if new) + user & assistant messages
@@ -168,7 +173,24 @@ sequenceDiagram
 
 ---
 
-## 5. Key Design Decisions (Walkthrough Talking Points)
+## 5. Hybrid OCR & `pgvector` Implementation Flow
+
+```mermaid
+flowchart LR
+    PDF["Uploaded PDF"] --> Digital["PyMuPDF + pdfplumber<br/>(Extract text & tables)"]
+    Digital -->|">= 40 chars/page"| Clean["Normalized Text"]
+    Digital -->|"< 40 chars/page (Scanned)"| Render["Render 200-DPI PNG<br/>(max 15 pages)"]
+    Render --> Vision["Vision OCR (extract_text_from_image)<br/>Gemini / OpenAI -> Markdown + Tables"]
+    Vision --> Clean
+    Clean --> Chunk["chunk_text(1200, 200)<br/>+ gemini-embedding-2 (3072-dim)"]
+    Chunk --> Store{"pgvector Installed?"}
+    Store -->|"Yes (PGVECTOR_ENABLED=True)"| PGV["PostgreSQL vector(3072)<br/>SQL Cosine Distance (<=>)"]
+    Store -->|"No (Windows Fallback)"| JSONV["PostgreSQL embedding_json<br/>Python cosine_similarity()"]
+```
+
+---
+
+## 6. Key Design Decisions (Walkthrough Talking Points)
 
 1. **Traditional Vector RAG with `pgvector` + Portable Fallback**:
    - On startup, `init_db()` detects whether the `pgvector` extension (`vector`) is installed on PostgreSQL. When present, `document_chunks.embedding` (`vector(3072)`) and native SQL cosine distance (`embedding <=> CAST(:qvec AS vector)`) are used; otherwise it automatically falls back to `embedding_json` with Python cosine similarity so Windows PostgreSQL works out-of-the-box without C-extension compilation.
