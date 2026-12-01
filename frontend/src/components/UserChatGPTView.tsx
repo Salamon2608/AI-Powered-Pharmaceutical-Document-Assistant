@@ -241,26 +241,28 @@ export function UserChatGPTView({
           {selectedDoc?.summary && (
             <button
               type="button"
-              className="gpt-summary-toggle"
+              className={`gpt-summary-toggle ${
+                showSummary ? 'gpt-summary-toggle-active' : ''
+              }`}
               onClick={() => setShowSummary((prev) => !prev)}
             >
               <Sparkles size={15} />
-              <span>Summary</span>
+              <span>{showSummary ? 'Back to Chat' : 'Summary'}</span>
               {showSummary ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
             </button>
           )}
         </header>
 
-        {/* Collapsible document summary drawer */}
-        {showSummary && selectedDoc?.summary && (
-          <div className="gpt-summary-drawer">
+        {/* Full-page summary view when toggled, otherwise ChatGPT-style conversation */}
+        {showSummary && selectedDoc?.summary ? (
+          <div className="gpt-summary-full">
             <div className="gpt-summary-inner">
               {renderFormattedMarkdown(selectedDoc.summary)}
             </div>
           </div>
-        )}
-
-        <div className="gpt-messages-scroll">
+        ) : (
+          <>
+            <div className="gpt-messages-scroll">
           <div className="gpt-messages-container">
             {error && (
               <div className="gpt-error" role="alert">
@@ -382,6 +384,8 @@ export function UserChatGPTView({
             Pharmsight answers strictly from the uploaded document.
           </div>
         </div>
+          </>
+        )}
       </main>
     </div>
   );

@@ -894,21 +894,26 @@ body {
   background: #363636;
 }
 
-.gpt-summary-drawer {
-  flex-shrink: 0;
-  background: #1a1a1a;
-  border-bottom: 1px solid #2f2f2f;
-  max-height: 220px;
+.gpt-summary-toggle-active {
+  background: #0f4c81;
+  border-color: #0f4c81;
+  color: #ffffff;
+}
+
+.gpt-summary-full {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
-  padding: 16px 24px;
+  background: #1a1a1a;
+  padding: 28px 24px 40px;
 }
 
 .gpt-summary-inner {
-  max-width: 768px;
+  max-width: 780px;
   margin: 0 auto;
-  font-size: 0.88rem;
-  color: #d4d4d8;
-  line-height: 1.55;
+  font-size: 0.94rem;
+  color: #e4e4e7;
+  line-height: 1.65;
 }
 
 .gpt-md-heading {
