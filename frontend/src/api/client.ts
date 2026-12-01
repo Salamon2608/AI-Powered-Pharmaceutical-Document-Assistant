@@ -80,9 +80,10 @@ export interface HealthResponse {
 // LocalStorage key where the JWT access token is persisted
 const TOKEN_KEY = 'pharmsight_token';
 
-// Base URL of the FastAPI backend (defaults to local port 8000)
-const API_BASE =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, '') || 'http://localhost:8000';
+// Base URL of the FastAPI backend (empty string uses same-origin Nginx /api proxy)
+const API_BASE = (
+  import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:8000'
+).replace(/\/$/, '');
 
 export function getStoredToken(): string | null {
   // Read saved JWT token from browser storage
