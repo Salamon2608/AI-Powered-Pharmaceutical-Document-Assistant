@@ -4,9 +4,13 @@
 
 # Pharmsight — AI-Powered Pharmaceutical Document Assistant
 
-An AI-powered full-stack web application that allows **Super Admins** to upload pharmaceutical PDF, DOCX, or TXT documents, generate structured summaries, and manage user-level document access, while **Standard Users** explore permitted reports through a **ChatGPT-style** interface powered by **Traditional Vector RAG** (chunking + `gemini-embedding-2` + PostgreSQL + cosine similarity).
+An AI-powered full-stack web application that allows **Super Admins** to upload pharmaceutical PDF, DOCX, or TXT documents, generate structured summaries, and manage user-level document access, while **Standard Users** explore permitted reports through a **ChatGPT-style** interface powered by **Traditional Vector RAG** (chunking + `gemini-embedding-2` + PostgreSQL/`pgvector` + cosine similarity).
 
-> See [ARCHITECTURE.md](ARCHITECTURE.md), [Document-Ai-Assistant-documentation-V0.1.docx](Document-Ai-Assistant-documentation-V0.1.docx), and the interactive [GitDiagram](https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
+- **Live Web App:** https://3000-agrdag7houewvjpnzxe3jz4ae4.instabox.tech/
+- **Live Swagger API Docs:** https://3000-agrdag7houewvjpnzxe3jz4ae4.instabox.tech/docs
+- **Interactive Repo Diagram:** https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant
+
+> See [ARCHITECTURE.md](ARCHITECTURE.md) and [Document-Ai-Assistant-documentation-V0.1.docx](Document-Ai-Assistant-documentation-V0.1.docx) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
 
 ## Key Features
 
