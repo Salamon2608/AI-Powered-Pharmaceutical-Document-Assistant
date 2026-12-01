@@ -25,6 +25,7 @@ export interface DocumentItem {
   has_summary: boolean;
   summary: string | null;
   access_mode: 'all' | 'restricted';
+  ocr_used: boolean;
   created_at: string;
 }
 

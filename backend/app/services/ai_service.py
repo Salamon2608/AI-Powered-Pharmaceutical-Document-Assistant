@@ -1,7 +1,8 @@
-"""AI service for document summarization and grounded Q&A."""
+"""AI service for document summarization, grounded Q&A, and Vision OCR."""
 
+import base64
 import time  # Used for brief backoff between fallback model attempts
-from typing import Sequence
+from typing import Any, Sequence
 from app.config import Settings
 
 MAX_CONTEXT_CHARS = 120_000  # Safety cap so very large files fit in prompt context
@@ -47,6 +48,13 @@ RULES:
    "I'm Pharmsight AI, your pharmaceutical document assistant! I'm best at helping you explore the insights, findings, and data within the uploaded report. Try asking me things like 'What are the key findings?' or 'What market opportunities are mentioned?' 😊"
 4. Keep answers clear, concise, and conversational."""
 
+OCR_SYSTEM_PROMPT = (
+    "You are a precision document OCR transcription engine. Transcribe every word, heading, "
+    "and number visible on the page verbatim. Format any tables as clean Markdown tables using "
+    "'|' column separators. If the page is completely blank, reply with an empty string only. "
+    "Never summarize, interpret, or invent content."
+)
+
 
 class AIServiceError(Exception):
     """Raised when the AI provider is misconfigured or fails to respond."""
@@ -67,6 +75,43 @@ def _truncate_document(text: str) -> str:
     )
 
 
+def _generate_gemini_with_fallback(
+    settings: Settings, contents: Any, system_instruction: str | None = None
+) -> str:
+    """Call Gemini with automatic fallback from primary model to gemini-3.5-flash on 503/429."""
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=settings.gemini_api_key)
+    candidate_models = [settings.gemini_model]
+    if settings.gemini_model != "gemini-3.5-flash":
+        candidate_models.append("gemini-3.5-flash")
+
+    config = types.GenerateContentConfig(
+        system_instruction=system_instruction,
+        temperature=0.2,
+    )
+
+    last_exc: Exception | None = None
+    for model_name in candidate_models:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=config,
+            )
+            return (response.text or "").strip()
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if "503" in msg or "UNAVAILABLE" in msg or "429" in msg:
+                time.sleep(0.5)
+                continue
+            raise
+    assert last_exc is not None
+    raise last_exc
+
+
 def _call_llm(settings: Settings, system_prompt: str, user_prompt: str) -> str:
     # Fail fast with 503 if no API key is configured in backend/.env
     if not settings.is_ai_configured:
@@ -77,14 +122,13 @@ def _call_llm(settings: Settings, system_prompt: str, user_prompt: str) -> str:
 
     provider = settings.ai_provider.strip().lower()
     try:
-        # OpenAI path (used when AI_PROVIDER=openai)
         if provider == "openai":
             from openai import OpenAI
 
             client = OpenAI(api_key=settings.openai_api_key)
             response = client.chat.completions.create(
                 model=settings.openai_model,
-                temperature=0.2,  # Low temperature for factual grounding
+                temperature=0.2,
                 messages=[
                     {"role": "system", "content": system_prompt},
                     {"role": "user", "content": user_prompt},
@@ -95,42 +139,14 @@ def _call_llm(settings: Settings, system_prompt: str, user_prompt: str) -> str:
                 raise AIServiceError("OpenAI returned an empty response.")
             return content.strip()
 
-        # Google Gemini path (default)
-        from google import genai
-        from google.genai import types
-
-        client = genai.Client(api_key=settings.gemini_api_key)
-        # Try configured fast model first, then fallback to gemini-3.5-flash on 503/429
-        candidate_models = [settings.gemini_model]
-        if settings.gemini_model != "gemini-3.5-flash":
-            candidate_models.append("gemini-3.5-flash")
-
-        last_exc: Exception | None = None
-        for model_name in candidate_models:
-            try:
-                response = client.models.generate_content(
-                    model=model_name,
-                    contents=user_prompt,
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_prompt,
-                        temperature=0.2,  # Low temperature keeps answers grounded
-                    ),
-                )
-                if not response.text:
-                    raise AIServiceError("Gemini returned an empty response.")
-                return response.text.strip()
-            except AIServiceError:
-                raise
-            except Exception as exc:
-                last_exc = exc
-                msg = str(exc)
-                # On transient capacity/rate-limit errors, try the fallback model
-                if "503" in msg or "UNAVAILABLE" in msg or "429" in msg:
-                    time.sleep(0.5)
-                    continue
-                raise
-        assert last_exc is not None
-        raise last_exc
+        text = _generate_gemini_with_fallback(
+            settings=settings,
+            contents=user_prompt,
+            system_instruction=system_prompt,
+        )
+        if not text:
+            raise AIServiceError("Gemini returned an empty response.")
+        return text
     except AIServiceError:
         raise
     except Exception as exc:
@@ -142,6 +158,58 @@ def _call_llm(settings: Settings, system_prompt: str, user_prompt: str) -> str:
             ) from exc
         raise AIServiceError(
             f"Failed to get a response from the AI service ({provider}). Please check your API key, model name, and network."
+        ) from exc
+
+
+def extract_text_from_image(
+    settings: Settings, image_bytes: bytes, page_num: int
+) -> str:
+    """Transcribe text and Markdown tables from a rendered PDF page image using Vision AI."""
+    if not settings.is_ai_configured:
+        return ""
+
+    provider = settings.ai_provider.strip().lower()
+    prompt = f"Transcribe all text and tables from page {page_num} verbatim."
+
+    try:
+        if provider == "openai":
+            from openai import OpenAI
+
+            b64 = base64.b64encode(image_bytes).decode("ascii")
+            client = OpenAI(api_key=settings.openai_api_key)
+            response = client.chat.completions.create(
+                model=settings.openai_model,
+                temperature=0.1,
+                messages=[
+                    {"role": "system", "content": OCR_SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": prompt},
+                            {
+                                "type": "image_url",
+                                "image_url": {"url": f"data:image/png;base64,{b64}"},
+                            },
+                        ],
+                    },
+                ],
+            )
+            return (response.choices[0].message.content or "").strip()
+
+        from google.genai import types
+
+        parts = [
+            prompt,
+            types.Part.from_bytes(data=image_bytes, mime_type="image/png"),
+        ]
+        return _generate_gemini_with_fallback(
+            settings=settings,
+            contents=parts,
+            system_instruction=OCR_SYSTEM_PROMPT,
+        )
+    except Exception as exc:
+        raise AIServiceError(
+            f"Vision OCR failed on page {page_num} ({provider}): {exc}"
         ) from exc
 
 
@@ -160,7 +228,6 @@ def answer_question(
     history: Sequence[tuple[str, str]] = (),
 ) -> str:
     """Answer a user question strictly grounded in the uploaded document."""
-    # Include only the most recent turns to keep context focused
     recent_history = list(history)[-MAX_HISTORY_TURNS:]
     history_block = ""
     if recent_history:
@@ -169,7 +236,6 @@ def answer_question(
         )
         history_block = f"\nRecent Conversation:\n{formatted}\n"
 
-    # Combine retrieved RAG chunks, recent conversation, and the new user question
     user_prompt = (
         f"Retrieved Document Excerpts (Vector RAG):\n\"\"\"\n{_truncate_document(document_text)}\n\"\"\"\n"
         f"{history_block}"

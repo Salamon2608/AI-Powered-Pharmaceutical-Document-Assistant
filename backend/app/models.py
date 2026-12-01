@@ -46,6 +46,9 @@ class Document(Base):
     access_mode: Mapped[str] = mapped_column(
         String(16), nullable=False, default="all"
     )  # "all" (every user) or "restricted" (only users in document_access)
+    ocr_used: Mapped[bool] = mapped_column(
+        nullable=False, default=False
+    )  # True when Vision OCR was applied to scanned PDF pages
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )

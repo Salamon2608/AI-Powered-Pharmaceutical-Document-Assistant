@@ -16,8 +16,8 @@ This document describes the architecture, PostgreSQL data model, RBAC & Document
 ![PharmSight System Architecture Infographic (1)](docs/PharmSight%20System%20Architecture%20Infographic%20(1).png)
 
 - **1. Client Interfaces & RBAC Authentication**: `LoginView` handles self-service registration (`POST /api/auth/register`) and login (`POST /api/auth/login`), issuing an HS256 JWT. React routes `super_admin` users to the **Super Admin Workbench** and standard `user` accounts to the **User ChatGPT-Style UI**.
-- **2. Text Extraction (`document_parser.py`)**: Multipart uploads pass through extension (`.pdf`, `.docx`, `.txt`), non-empty, and `<= 10 MB` validation before dispatching to PyMuPDF (`.pdf`), `python-docx` (`.docx` paragraphs + tables), or multi-encoding (`.txt`) extractors and an empty/scanned-PDF guard.
-- **3. Vector DB Storage (PostgreSQL + RAG)**: Cleaned text is split by `chunk_text(1200, 200)`, embedded in batches of 32 via `gemini-embedding-2` (`3,072`-dim vectors), and stored in PostgreSQL alongside `documents`, `document_access`, and `chat_sessions`/`messages`.
+- **2. Text Extraction (`document_parser.py`)**: Multipart uploads pass through extension (`.pdf`, `.docx`, `.txt`), non-empty, and `<= 10 MB` validation before dispatching to **hybrid PDF extraction** (PyMuPDF + `pdfplumber` complex table extraction + **Gemini Vision OCR** at 200 DPI for scanned pages with `< 40` chars, setting `ocr_used=true`), `python-docx` (`.docx` paragraphs + tables), or multi-encoding (`.txt`) extractors.
+- **3. Vector DB Storage (PostgreSQL + `pgvector` / RAG)**: Cleaned text is split by `chunk_text(1200, 200)`, embedded in batches of 32 via `gemini-embedding-2` (`3,072`-dim vectors), and stored in PostgreSQL (`document_chunks` using native `pgvector` `vector(3072)` when installed or `embedding_json` fallback) alongside `documents`, `document_access`, and `chat_sessions`/`messages`.
 - **4. Retrieval & Grounded Output (`ai_service.py`)**: Incoming questions pass `_require_document_access()`, are embedded, scored against `document_chunks` via cosine similarity to select the **Top-5** chunks, combined with the last 8 chat turns, and answered by `gemini-3.5-flash-lite` (with automatic `gemini-3.5-flash` fallback).
 
 ### 1.2 Four-Pillar System & Text Extraction View
@@ -86,6 +86,7 @@ erDiagram
         text extracted_text
         text summary
         varchar access_mode
+        bool ocr_used
         timestamptz created_at
     }
 
@@ -102,6 +103,7 @@ erDiagram
         int chunk_index
         text content
         text embedding_json
+        vector embedding
         timestamptz created_at
     }
 
@@ -168,10 +170,10 @@ sequenceDiagram
 
 ## 5. Key Design Decisions (Walkthrough Talking Points)
 
-1. **Traditional Vector RAG with Portable PostgreSQL Storage**:
-   - Storing `3072`-dim embeddings as JSON in `document_chunks` with Python cosine similarity gives true Vector RAG without requiring `pgvector` C-extension compilation on Windows PostgreSQL, and can be swapped to `pgvector` HNSW indexes seamlessly at scale.
-2. **Line-Aware Overlapping Chunking + Ordered DOCX Tables**:
-   - `chunk_text()` prefers breaking on newlines so table rows from `document_parser.py` stay intact across `1200`-char chunks with `200`-char overlap.
+1. **Traditional Vector RAG with `pgvector` + Portable Fallback**:
+   - On startup, `init_db()` detects whether the `pgvector` extension (`vector`) is installed on PostgreSQL. When present, `document_chunks.embedding` (`vector(3072)`) and native SQL cosine distance (`embedding <=> CAST(:qvec AS vector)`) are used; otherwise it automatically falls back to `embedding_json` with Python cosine similarity so Windows PostgreSQL works out-of-the-box without C-extension compilation.
+2. **Hybrid PDF Parsing (`PyMuPDF` + `pdfplumber` + Gemini Vision OCR) & Ordered DOCX Tables**:
+   - Digital PDFs extract text via PyMuPDF plus `|`-delimited complex tables via `pdfplumber`. Pages with `< 40` extractable characters (scanned/image-only PDFs) are rendered at 200 DPI and transcribed verbatim via Gemini Vision (`extract_text_from_image`, capped at `MAX_OCR_PAGES=15`, setting `documents.ocr_used=true`). `chunk_text()` prefers breaking on newlines so table rows stay intact across `1200`-char chunks with `200`-char overlap.
 3. **Summary Caching**:
    - Generated summaries are cached in `documents.summary` to eliminate redundant LLM latency and cost; `force=true` regenerates on demand.
 4. **Stateless JWT + PBKDF2-HMAC-SHA256**:

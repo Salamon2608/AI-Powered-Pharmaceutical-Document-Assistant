@@ -6,6 +6,9 @@ CREATE DATABASE pharmsight_db;
 
 \c pharmsight_db;
 
+-- Optional: enable pgvector extension if installed on your PostgreSQL server
+-- CREATE EXTENSION IF NOT EXISTS vector;
+
 CREATE TABLE IF NOT EXISTS users (
   id SERIAL PRIMARY KEY,
   username VARCHAR(64) NOT NULL UNIQUE,
@@ -23,6 +26,7 @@ CREATE TABLE IF NOT EXISTS documents (
   extracted_text TEXT NOT NULL,
   summary TEXT NULL,
   access_mode VARCHAR(16) NOT NULL DEFAULT 'all',
+  ocr_used BOOLEAN NOT NULL DEFAULT FALSE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

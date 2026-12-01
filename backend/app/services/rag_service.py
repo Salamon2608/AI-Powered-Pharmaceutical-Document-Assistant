@@ -1,12 +1,13 @@
-"""Traditional Vector RAG service: text chunking, embedding generation, and cosine similarity search."""
+"""Traditional Vector RAG service: chunking, embeddings, and pgvector / cosine search."""
 
 import json
 import math
 from typing import Sequence
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from app.config import Settings
+from app import database as db_module
 from app.models import DocumentChunk
 from app.services.ai_service import AIServiceError
 
@@ -16,10 +17,10 @@ EMBED_BATCH_SIZE = 32 # Number of chunks embedded per API call
 
 
 def chunk_text(
-    text: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
+    text_val: str, chunk_size: int = CHUNK_SIZE, overlap: int = CHUNK_OVERLAP
 ) -> list[str]:
     """Split document text into overlapping chunks, preferring line boundaries."""
-    cleaned = text.strip()
+    cleaned = text_val.strip()
     if not cleaned:
         return []
     if len(cleaned) <= chunk_size:
@@ -32,7 +33,6 @@ def chunk_text(
     while start < length:
         end = min(start + chunk_size, length)
         if end < length:
-            # Prefer breaking on a newline so table rows stay intact
             newline_pos = cleaned.rfind("\n", start + chunk_size // 2, end)
             if newline_pos != -1:
                 end = newline_pos + 1
@@ -110,25 +110,42 @@ def cosine_similarity(vec_a: Sequence[float], vec_b: Sequence[float]) -> float:
     return dot / (norm_a * norm_b)
 
 
+def _format_pgvector(vec: Sequence[float]) -> str:
+    # Format Python float list as pgvector literal string "[0.1,0.2,...]"
+    return "[" + ",".join(f"{v:.8f}" for v in vec) + "]"
+
+
 def index_document_chunks(
-    db: Session, settings: Settings, document_id: int, text: str
+    db: Session, settings: Settings, document_id: int, doc_text: str
 ) -> int:
-    """Chunk a document, compute embeddings, and store them in PostgreSQL."""
-    chunks = chunk_text(text)
+    """Chunk a document, compute embeddings, and store them in PostgreSQL (and pgvector if enabled)."""
+    chunks = chunk_text(doc_text)
     if not chunks:
         return 0
 
     vectors = embed_texts(settings, chunks)
+    inserted: list[tuple[DocumentChunk, list[float]]] = []
     for idx, (chunk_str, vec) in enumerate(zip(chunks, vectors)):
-        db.add(
-            DocumentChunk(
-                document_id=document_id,
-                chunk_index=idx,
-                content=chunk_str,
-                embedding_json=json.dumps(vec),
-            )
+        row = DocumentChunk(
+            document_id=document_id,
+            chunk_index=idx,
+            content=chunk_str,
+            embedding_json=json.dumps(vec),
         )
+        db.add(row)
+        inserted.append((row, vec))
     db.flush()
+
+    # Populate native pgvector column when extension is active on PostgreSQL
+    if db_module.PGVECTOR_ENABLED and db.bind and db.bind.dialect.name == "postgresql":
+        for row, vec in inserted:
+            db.execute(
+                text(
+                    "UPDATE document_chunks SET embedding = CAST(:vec AS vector) WHERE id = :id"
+                ),
+                {"vec": _format_pgvector(vec), "id": row.id},
+            )
+
     return len(chunks)
 
 
@@ -140,7 +157,7 @@ def retrieve_relevant_chunks(
     question: str,
     top_k: int | None = None,
 ) -> list[tuple[int, str, float]]:
-    """Retrieve the top-K most relevant chunks for a question using cosine similarity."""
+    """Retrieve Top-K relevant chunks using native pgvector SQL (<=>) or Python cosine fallback."""
     k = top_k or settings.rag_top_k
     stored_chunks = db.scalars(
         select(DocumentChunk)
@@ -148,7 +165,6 @@ def retrieve_relevant_chunks(
         .order_by(DocumentChunk.chunk_index.asc())
     ).all()
 
-    # Lazily index legacy documents uploaded before Vector RAG was enabled
     if not stored_chunks:
         index_document_chunks(db, settings, document_id, document_text)
         db.commit()
@@ -162,12 +178,29 @@ def retrieve_relevant_chunks(
         return []
 
     query_vec = embed_texts(settings, [question])[0]
+
+    # Native pgvector cosine distance query when available on PostgreSQL
+    if db_module.PGVECTOR_ENABLED and db.bind and db.bind.dialect.name == "postgresql":
+        rows = db.execute(
+            text(
+                "SELECT chunk_index, content, 1 - (embedding <=> CAST(:qvec AS vector)) AS score "
+                "FROM document_chunks "
+                "WHERE document_id = :doc_id AND embedding IS NOT NULL "
+                "ORDER BY embedding <=> CAST(:qvec AS vector) "
+                "LIMIT :k"
+            ),
+            {"qvec": _format_pgvector(query_vec), "doc_id": document_id, "k": k},
+        ).fetchall()
+        if rows:
+            top = [(int(r[0]), str(r[1]), float(r[2])) for r in rows]
+            return sorted(top, key=lambda x: x[0])
+
+    # Portable Python cosine similarity fallback (used on SQLite tests or PG without pgvector DLL)
     scored: list[tuple[int, str, float]] = []
     for ch in stored_chunks:
         vec = json.loads(ch.embedding_json)
         score = cosine_similarity(query_vec, vec)
         scored.append((ch.chunk_index, ch.content, score))
 
-    # Sort highest similarity first, take top K, then re-order by chunk_index for coherent reading
     top_chunks = sorted(scored, key=lambda x: x[2], reverse=True)[:k]
     return sorted(top_chunks, key=lambda x: x[0])

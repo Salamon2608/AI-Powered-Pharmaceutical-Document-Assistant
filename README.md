@@ -6,12 +6,12 @@
 
 An AI-powered full-stack web application that allows **Super Admins** to upload pharmaceutical PDF, DOCX, or TXT documents, generate structured summaries, and manage user-level document access, while **Standard Users** explore permitted reports through a **ChatGPT-style** interface powered by **Traditional Vector RAG** (chunking + `gemini-embedding-2` + PostgreSQL + cosine similarity).
 
-> See [ARCHITECTURE.md](ARCHITECTURE.md), [Pharmsight_Project_and_Architecture_Document.docx](Pharmsight_Project_and_Architecture_Document.docx), and the interactive [GitDiagram](https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
+> See [ARCHITECTURE.md](ARCHITECTURE.md), [Document-Ai-Assistant-documentation-V0.1.docx](Document-Ai-Assistant-documentation-V0.1.docx), and the interactive [GitDiagram](https://gitdiagram.com/Salamon2608/AI-Powered-Pharmaceutical-Document-Assistant) for full system architecture diagrams, PostgreSQL ERD, RBAC/ACL design, and walkthrough notes.
 
 ## Key Features
 
-- **Multi-Format Document Upload & Validation**: Supports `.pdf` (via PyMuPDF), `.docx` (via `python-docx`, preserving paragraphs and tables in reading order), and `.txt` (multi-encoding) with extension, size (`<= 10 MB`), and empty/scanned-PDF checks.
-- **Traditional Vector RAG Q&A**: Splits documents into overlapping chunks (`1200` chars, `200` overlap), generates `3072`-dimensional embeddings via **`gemini-embedding-2`** (or OpenAI `text-embedding-3-small`), stores vectors in PostgreSQL (`document_chunks`), and retrieves the **Top-5** relevant chunks via cosine similarity for grounded Q&A.
+- **Hybrid Document Upload, Table Extraction & Vision OCR**: Supports `.pdf` (PyMuPDF + `pdfplumber` complex table extraction + **Gemini Vision OCR** fallback for scanned/image-only pages up to `MAX_OCR_PAGES=15`), `.docx` (`python-docx`, preserving paragraphs and tables in reading order), and `.txt` (multi-encoding) with extension, size (`<= 10 MB`), and blank-document validation (`ocr_used` tracked per document).
+- **Traditional Vector RAG Q&A**: Splits documents into overlapping chunks (`1200` chars, `200` overlap), generates `3072`-dimensional embeddings via **`gemini-embedding-2`** (or OpenAI `text-embedding-3-small`), stores vectors in PostgreSQL (`document_chunks`, using native **`pgvector`** `vector(3072)` SQL cosine distance `<=>` when installed or automatic `embedding_json` fallback), and retrieves the **Top-5** relevant chunks for grounded Q&A.
 - **Structured AI Summarization**: Generates a 4-section Markdown brief (*Brief Overview*, *Key Findings*, *Important Insights*, *Relevant Business Information*) at `temperature=0.2` and caches it in PostgreSQL.
 - **RBAC, Self-Service Sign Up & Document ACLs**:
   - **Self-Service Sign Up**: New users can register via `POST /api/auth/register` (`role='user'`).
@@ -22,8 +22,8 @@ An AI-powered full-stack web application that allows **Super Admins** to upload 
 ## Tech Stack
 
 - **Frontend**: React 19, TypeScript, Vite, Lucide Icons
-- **Backend**: Python 3.11, FastAPI, SQLAlchemy 2.0, Pydantic v2, PyJWT, PyMuPDF (`fitz`), `python-docx`
-- **Database**: PostgreSQL (`pharmsight_db`) via `psycopg` 3
+- **Backend**: Python 3.11, FastAPI, SQLAlchemy 2.0, Pydantic v2, PyJWT, PyMuPDF (`fitz`), `pdfplumber`, `python-docx`, `pgvector`
+- **Database**: PostgreSQL (`pharmsight_db`) via `psycopg` 3 (with `pgvector` auto-detection + `embedding_json` fallback)
 - **AI**: Google Gemini (`google-genai`) or OpenAI (`openai`)
 
 ## Project Structure
@@ -42,10 +42,10 @@ Case-Study/
 │   │   │   └── documents.py             # Upload, ACLs, summarize, sessions & RAG ask
 │   │   └── services/
 │   │       ├── auth_service.py          # PBKDF2 hashing, HS256 JWT & RBAC guards
-│   │       ├── document_parser.py       # PDF/DOCX/TXT validation & extraction
-│   │       ├── rag_service.py           # Chunking, embeddings & cosine Top-K search
-│   │       └── ai_service.py            # Summarization & grounded Q&A
-│   ├── tests/test_api.py                # 10 automated API, RBAC, ACL & RAG tests
+│   │       ├── document_parser.py       # Hybrid PDF (PyMuPDF + pdfplumber + OCR), DOCX & TXT extraction
+│   │       ├── rag_service.py           # Chunking, embeddings & pgvector/cosine Top-K search
+│   │       └── ai_service.py            # Summarization, grounded Q&A & Vision OCR
+│   ├── tests/test_api.py                # 11 automated API, RBAC, ACL, RAG & OCR tests
 │   ├── schema.sql                       # Optional manual PostgreSQL DDL script
 │   ├── requirements.txt
 │   └── .env.example
@@ -71,7 +71,7 @@ Case-Study/
 │   ├── pharmsight_market_report_2025.pdf
 │   └── pharmsight_market_report_2025.txt
 ├── ARCHITECTURE.md
-├── Pharmsight_Project_and_Architecture_Document.docx
+├── Document-Ai-Assistant-documentation-V0.1.docx
 └── README.md
 ```
 

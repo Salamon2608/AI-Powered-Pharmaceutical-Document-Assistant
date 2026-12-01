@@ -753,7 +753,7 @@ body {
 
 .gpt-doc-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 10px;
@@ -763,6 +763,11 @@ body {
   color: #ececec;
   text-align: left;
   cursor: pointer;
+}
+
+.gpt-doc-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
 .gpt-doc-item:hover {
@@ -777,11 +782,19 @@ body {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1;
 }
 
 .gpt-doc-title {
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   font-weight: 500;
+  line-height: 1.35;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.gpt-session-list .gpt-doc-title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

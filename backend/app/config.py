@@ -25,8 +25,9 @@ class Settings(BaseSettings):
     db_password: str = ""
     db_name: str = "pharmsight_db"
 
-    # Upload size limit, CORS origin, and JWT signing settings
+    # Upload size limit, OCR cap, CORS origin, and JWT signing settings
     max_file_size_mb: int = 10
+    max_ocr_pages: int = 15
     frontend_origin: str = "http://localhost:5173"
     jwt_secret_key: str = "dev-pharmsight-secret-change-me"
     jwt_expire_minutes: int = 720

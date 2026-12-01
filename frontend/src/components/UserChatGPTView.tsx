@@ -174,6 +174,7 @@ export function UserChatGPTView({
                   <span className="gpt-doc-meta">
                     {doc.file_type.toUpperCase()} •{' '}
                     {doc.char_count.toLocaleString()} chars
+                    {doc.ocr_used ? ' • OCR' : ''}
                   </span>
                 </div>
               </button>

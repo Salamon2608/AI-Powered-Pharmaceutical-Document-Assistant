@@ -15,6 +15,7 @@ class DocumentOut(BaseModel):
     has_summary: bool
     summary: str | None = None
     access_mode: str = "all"  # "all" or "restricted"
+    ocr_used: bool = False
     created_at: datetime
 
 

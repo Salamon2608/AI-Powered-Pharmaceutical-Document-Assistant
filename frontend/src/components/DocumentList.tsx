@@ -44,6 +44,7 @@ export function DocumentList({
                       {doc.file_type.toUpperCase()} ·{' '}
                       {doc.char_count.toLocaleString()} chars
                       {doc.page_count ? ` · ${doc.page_count}p` : ''}
+                      {doc.ocr_used ? ' · OCR' : ''}
                       {doc.access_mode === 'restricted' ? ' · Restricted' : ''}
                     </span>
                   </div>

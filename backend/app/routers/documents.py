@@ -36,6 +36,7 @@ def _to_document_out(doc: Document) -> DocumentOut:
         has_summary=bool(doc.summary),
         summary=doc.summary,
         access_mode=doc.access_mode,
+        ocr_used=bool(doc.ocr_used),
         created_at=doc.created_at,
     )
 
@@ -101,6 +102,7 @@ async def upload_document(
             filename=file.filename or "",
             content=raw_bytes,
             max_size_bytes=settings.max_file_size_bytes,
+            settings=settings,
         )
     except DocumentValidationError as exc:
         raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
@@ -113,6 +115,7 @@ async def upload_document(
         page_count=parsed.page_count,
         extracted_text=parsed.text,
         access_mode="all",
+        ocr_used=parsed.ocr_used,
     )
     db.add(doc)
     db.flush()  # Obtain doc.id before inserting child DocumentChunk rows

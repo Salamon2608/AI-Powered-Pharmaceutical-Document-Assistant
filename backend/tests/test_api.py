@@ -35,6 +35,10 @@ def mock_rag_embeddings(monkeypatch: pytest.MonkeyPatch) -> None:
         return vectors
 
     monkeypatch.setattr("app.services.rag_service.embed_texts", fake_embed_texts)
+    monkeypatch.setattr(
+        "app.services.document_parser.extract_text_from_image",
+        lambda settings, image_bytes, page_num: "",
+    )
 
 
 @pytest.fixture()
@@ -373,3 +377,27 @@ def test_rag_chunking_and_cosine_similarity() -> None:
 
     assert cosine_similarity([1.0, 0.0], [1.0, 0.0]) == pytest.approx(1.0)
     assert cosine_similarity([1.0, 0.0], [0.0, 1.0]) == pytest.approx(0.0)
+
+
+def test_upload_scanned_pdf_uses_vision_ocr(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    admin_headers = _login(client, "admin", "admin123")
+    monkeypatch.setattr(
+        "app.services.document_parser.extract_text_from_image",
+        lambda settings, image_bytes, page_num: (
+            "| Drug | 2025 Revenue |\n| Keytruda | $31.7B |"
+        ),
+    )
+
+    scanned_pdf = _make_pdf_bytes("")
+    res = client.post(
+        "/api/documents/upload",
+        headers=admin_headers,
+        files={"file": ("scanned_report.pdf", scanned_pdf, "application/pdf")},
+    )
+    assert res.status_code == 201
+    body = res.json()
+    assert body["file_type"] == "pdf"
+    assert body["ocr_used"] is True
+    assert body["char_count"] > 20
