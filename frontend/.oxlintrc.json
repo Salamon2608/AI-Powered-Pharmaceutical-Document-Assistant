@@ -1,8 +1,22 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ]
   }
 }
+//Catches common React & TypeScript mistakes before runtime.
+/*Enforces React Hook rules and keeps Vite hot-reloading reliable.
+Runs lint checks much faster than traditional ESLint during development/CI.Catches common React & TypeScript mistakes before runtime.
+Enforces React Hook rules and keeps Vite hot-reloading reliable.
+Runs lint checks much faster than traditional ESLint during development/CI.*/

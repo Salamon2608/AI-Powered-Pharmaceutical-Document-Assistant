@@ -3,7 +3,7 @@
 from datetime import datetime
 from pydantic import BaseModel, Field, field_validator
 
-
+#stores document data to return to clients  
 class DocumentOut(BaseModel):
     """Serialized document metadata and optional summary returned to clients."""
 
@@ -18,7 +18,7 @@ class DocumentOut(BaseModel):
     ocr_used: bool = False
     created_at: datetime
 
-
+# stores document access data to return to super admin
 class DocumentAccessOut(BaseModel):
     """Document-level access configuration returned to Super Admin."""
 
@@ -26,14 +26,14 @@ class DocumentAccessOut(BaseModel):
     access_mode: str
     allowed_user_ids: list[int]
 
-
+#stores document access update data to update access mode and allowed users  
 class DocumentAccessUpdate(BaseModel):
     """Payload to update which standard users can access a document."""
 
     access_mode: str = Field(..., pattern="^(all|restricted)$")
     allowed_user_ids: list[int] = Field(default_factory=list)
 
-
+#stores summary of document to return to client
 class SummaryResponse(BaseModel):
     """Response returned by POST /api/documents/{doc_id}/summarize."""
 
@@ -41,7 +41,7 @@ class SummaryResponse(BaseModel):
     summary: str
     cached: bool  # True if returned from DB cache, False if freshly generated
 
-
+#stores question and session id to ask question about a document
 class AskRequest(BaseModel):
     """Request body for asking a question about a document."""
 
@@ -57,7 +57,7 @@ class AskRequest(BaseModel):
             raise ValueError("Question cannot be empty or whitespace.")
         return cleaned
 
-
+#stores chat session data to return to client
 class ChatSessionOut(BaseModel):
     """Serialized chat session metadata for the sidebar history list."""
 
@@ -66,7 +66,7 @@ class ChatSessionOut(BaseModel):
     title: str
     created_at: datetime
 
-
+#stores message data to return to client
 class MessageOut(BaseModel):
     """Serialized single Q&A message."""
 
@@ -77,7 +77,7 @@ class MessageOut(BaseModel):
     content: str
     created_at: datetime
 
-
+#stores response data to return to client
 class AskResponse(BaseModel):
     """Response returned after answering a question, including updated session history."""
 
@@ -86,7 +86,7 @@ class AskResponse(BaseModel):
     answer: str
     history: list[MessageOut]
 
-
+#stores response data to return to client
 class HealthResponse(BaseModel):
     """Response returned by GET /api/health."""
 
@@ -95,22 +95,29 @@ class HealthResponse(BaseModel):
     ai_configured: bool
     database: str
 
-
+#stores response data to return to client
 class UserOut(BaseModel):
     """Public user profile (never includes password_hash)."""
 
     id: int
     username: str
     role: str
+    can_upload: bool = True
 
 
+class UserUploadPermissionUpdate(BaseModel):
+    """Super Admin payload for toggling whether a standard user can upload documents."""
+
+    can_upload: bool
+
+#stores login credentials to return to client
 class LoginRequest(BaseModel):
     """Credentials payload for POST /api/auth/login."""
 
     username: str = Field(..., min_length=1, max_length=64)
     password: str = Field(..., min_length=1, max_length=128)
 
-
+#stores register data to return to client
 class RegisterRequest(BaseModel):
     """Payload for POST /api/auth/register to create a new standard user."""
 
@@ -125,7 +132,7 @@ class RegisterRequest(BaseModel):
             raise ValueError("Username must be at least 3 characters with no spaces.")
         return cleaned
 
-
+#stores response data to return to client
 class LoginResponse(BaseModel):
     """JWT access token and user profile returned on successful login."""
 

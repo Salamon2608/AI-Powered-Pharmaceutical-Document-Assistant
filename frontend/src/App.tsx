@@ -1,3 +1,4 @@
+//App.tsx is the main file of the frontend - Responsible for rendering the UI and handling user interactions.
 import { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
@@ -32,7 +33,7 @@ import { UserChatGPTView } from './components/UserChatGPTView';
 
 export default function App() {
   // Authentication state
-  const [authUser, setAuthUser] = useState<AuthUser | null>(null);
+  const [authUser, setAuthUser] = useState<AuthUser | null>(null); ``
   const [authChecking, setAuthChecking] = useState(true);
 
   // Workspace data state
@@ -275,7 +276,7 @@ export default function App() {
     return <LoginView onLoggedIn={handleLoggedIn} />;
   }
 
-  // Standard User role sees the ChatGPT-style Q&A interface (no upload/delete)
+  // Standard User role sees the ChatGPT-style Q&A interface (can upload; admin controls access)
   if (authUser.role === 'user') {
     return (
       <UserChatGPTView
@@ -292,6 +293,7 @@ export default function App() {
           setSelectedId(doc.id);
           setChatError(null);
         }}
+        onUploaded={handleUploaded}
         onSelectSession={handleSelectSession}
         onAsk={handleAsk}
         onNewChat={handleNewChat}
@@ -317,11 +319,10 @@ export default function App() {
           {health && (
             <span className="adm-health-text">
               <span
-                className={`adm-dot ${
-                  health.database === 'connected' && health.ai_configured
-                    ? 'adm-dot-ok'
-                    : 'adm-dot-warn'
-                }`}
+                className={`adm-dot ${health.database === 'connected' && health.ai_configured
+                  ? 'adm-dot-ok'
+                  : 'adm-dot-warn'
+                  }`}
               />
               {health.database === 'connected' ? 'PostgreSQL' : 'DB offline'} ·{' '}
               {health.ai_provider}

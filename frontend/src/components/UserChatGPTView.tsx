@@ -12,8 +12,15 @@ import {
   User as UserIcon,
   SquarePen,
   MessageSquare,
+  Upload,
 } from 'lucide-react';
-import type { AuthUser, ChatMessage, ChatSession, DocumentItem } from '../api/client';
+import {
+  uploadDocument,
+  type AuthUser,
+  type ChatMessage,
+  type ChatSession,
+  type DocumentItem,
+} from '../api/client';
 
 // Starter question cards displayed in empty ChatGPT-style conversations
 const STARTER_PROMPTS = [
@@ -74,6 +81,7 @@ interface UserChatGPTViewProps {
   sending: boolean;
   error: string | null;
   onSelectDoc: (doc: DocumentItem) => void;
+  onUploaded: (doc: DocumentItem) => void;
   onSelectSession: (sessionId: number) => void;
   onAsk: (question: string) => Promise<void>;
   onNewChat: () => void;
@@ -91,6 +99,7 @@ export function UserChatGPTView({
   sending,
   error,
   onSelectDoc,
+  onUploaded,
   onSelectSession,
   onAsk,
   onNewChat,
@@ -98,7 +107,29 @@ export function UserChatGPTView({
 }: UserChatGPTViewProps) {
   const [input, setInput] = useState('');
   const [showSummary, setShowSummary] = useState(false);  // Toggles summary drawer
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);  // Anchor for auto-scrolling chat
+
+  // Upload a PDF, DOCX, or TXT file (admin controls document access)
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploading(true);
+    setUploadError(null);
+    try {
+      const doc = await uploadDocument(file);
+      onUploaded(doc);
+    } catch (err) {
+      setUploadError(
+        err instanceof Error ? err.message : 'Failed to upload document.'
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
 
   // Auto-scroll to newest message whenever messages or sending state updates
   useEffect(() => {
@@ -152,11 +183,47 @@ export function UserChatGPTView({
           )}
         </div>
 
-        <div className="gpt-sidebar-label">Available Documents</div>
+        <div
+          className="gpt-sidebar-label"
+          style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}
+        >
+          <span>Available Documents</span>
+          {user.can_upload !== false ? (
+            <>
+              <button
+                type="button"
+                className="gpt-new-chat-btn"
+                title="Upload PDF, DOCX, or TXT"
+                disabled={uploading || sending}
+                onClick={() => fileInputRef.current?.click()}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 11, padding: '3px 8px' }}
+              >
+                {uploading ? <Loader2 size={12} className="spin" /> : <Upload size={12} />}
+                <span>{uploading ? 'Uploading...' : 'Upload'}</span>
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".pdf,.docx,.txt"
+                style={{ display: 'none' }}
+                onChange={handleFileChange}
+              />
+            </>
+          ) : (
+            <span style={{ fontSize: 10, color: '#94a3b8' }}>Upload Restricted</span>
+          )}
+        </div>
+        {uploadError && (
+          <div className="gpt-empty-docs" style={{ color: '#ef4444', padding: '4px 12px' }}>
+            {uploadError}
+          </div>
+        )}
         <div className="gpt-doc-list">
           {documents.length === 0 ? (
             <div className="gpt-empty-docs">
-              No documents uploaded yet. Ask a Super Admin to upload a report.
+              {user.can_upload !== false
+                ? 'No documents available yet. Click Upload above to add a PDF, DOCX, or TXT.'
+                : 'No documents available yet. Uploads are currently restricted by Admin.'}
             </div>
           ) : (
             documents.map((doc) => (

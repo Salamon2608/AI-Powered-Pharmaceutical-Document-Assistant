@@ -1,7 +1,7 @@
-"""ORM models for users, uploaded pharmaceutical documents, access control, chat sessions, and messages."""
+"""ORM(Object-Relational Mapping) models for users, uploaded pharmaceutical documents, access control, chat sessions, and messages."""
 
 from datetime import datetime, timezone  # UTC timestamp helpers
-from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, UniqueConstraint  # Column types & constraints
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint  # Column types & constraints
 from sqlalchemy.orm import Mapped, mapped_column, relationship  # Typed ORM mappings
 
 from app.database import Base
@@ -14,7 +14,7 @@ def utc_now() -> datetime:
     # Return current timezone-aware UTC datetime
     return datetime.now(timezone.utc)
 
-
+#Stored user data
 class User(Base):
     """Represents an authenticated user with an RBAC role."""
 
@@ -26,11 +26,15 @@ class User(Base):
     role: Mapped[str] = mapped_column(
         String(32), nullable=False, default="user"
     )  # RBAC role: "super_admin" or "user"
+    can_upload: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True
+    )  # Admin-controlled flag allowing/restricting document uploads for standard users
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, nullable=False
     )
 
 
+#stored uploaded document data
 class Document(Base):
     """Represents an uploaded PDF, DOCX, or TXT document and its cached summary."""
 
@@ -75,6 +79,7 @@ class Document(Base):
     )
 
 
+#stores users who can access a restricted document
 class DocumentAccess(Base):
     """Maps which specific standard users can access a restricted document."""
 
@@ -96,7 +101,7 @@ class DocumentAccess(Base):
 
     document: Mapped[Document] = relationship(back_populates="access_entries")
 
-
+#stores chunk of document data 
 class DocumentChunk(Base):
     """Stores a text chunk and its vector embedding for Traditional Vector RAG."""
 
@@ -115,7 +120,7 @@ class DocumentChunk(Base):
 
     document: Mapped[Document] = relationship(back_populates="chunks")
 
-
+#store chat history
 class ChatSession(Base):
     """Represents a preserved conversation thread for a document and user."""
 
@@ -141,7 +146,7 @@ class ChatSession(Base):
         order_by="Message.id",
     )
 
-
+#stores messages 
 class Message(Base):
     """Represents a single user question or AI response in a document's Q&A history."""
 

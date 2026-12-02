@@ -6,6 +6,7 @@ export interface AuthUser {
   id: number;
   username: string;
   role: UserRole;
+  can_upload?: boolean;
 }
 
 // JWT login response payload
@@ -168,6 +169,20 @@ export async function listUsers(): Promise<AuthUser[]> {
   // Super Admin only: list all standard users for document access assignment
   const res = await fetch(`${API_BASE}/api/auth/users`, {
     headers: authHeaders(),
+  });
+  if (!res.ok) throw new Error(await parseError(res));
+  return res.json();
+}
+
+export async function updateUserUploadPermission(
+  userId: number,
+  canUpload: boolean
+): Promise<AuthUser> {
+  // Super Admin only: allow or restrict document uploads for a standard user
+  const res = await fetch(`${API_BASE}/api/auth/users/${userId}/upload-permission`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...authHeaders() },
+    body: JSON.stringify({ can_upload: canUpload }),
   });
   if (!res.ok) throw new Error(await parseError(res));
   return res.json();

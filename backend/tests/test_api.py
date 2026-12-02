@@ -106,35 +106,76 @@ def test_unauthenticated_requests_rejected(client: TestClient) -> None:
     )
 
 
-def test_user_cannot_upload_delete_or_summarize(client: TestClient) -> None:
+def test_user_can_upload_but_admin_controls_access_delete_and_summarize(
+    client: TestClient,
+) -> None:
     admin_headers = _login(client, "admin", "admin123")
     user_headers = _login(client, "user", "user123")
 
-    # Standard user cannot upload
+    # Standard user can upload, and it defaults to 'restricted' (admin controls access)
     res = client.post(
         "/api/documents/upload",
         headers=user_headers,
-        files={"file": ("notes.txt", b"Pharma data", "text/plain")},
+        files={"file": ("user_notes.txt", b"User pharma data", "text/plain")},
     )
-    assert res.status_code == 403
+    assert res.status_code == 201
+    user_doc_id = res.json()["id"]
+    assert res.json()["access_mode"] == "restricted"
 
-    # Admin uploads a document
-    up = client.post(
-        "/api/documents/upload",
-        headers=admin_headers,
-        files={"file": ("notes.txt", b"Pharma data", "text/plain")},
-    )
-    assert up.status_code == 201
-    doc_id = up.json()["id"]
-
-    # Standard user cannot summarize or delete
+    # Standard user cannot summarize, delete, or change access control
     assert (
-        client.post(f"/api/documents/{doc_id}/summarize", headers=user_headers).status_code
+        client.post(f"/api/documents/{user_doc_id}/summarize", headers=user_headers).status_code
         == 403
     )
     assert (
-        client.delete(f"/api/documents/{doc_id}", headers=user_headers).status_code == 403
+        client.delete(f"/api/documents/{user_doc_id}", headers=user_headers).status_code == 403
     )
+    assert (
+        client.put(
+            f"/api/documents/{user_doc_id}/access",
+            headers=user_headers,
+            json={"access_mode": "all", "allowed_user_ids": []},
+        ).status_code
+        == 403
+    )
+
+    # Admin can see the user's upload and control its access
+    assert client.get(f"/api/documents/{user_doc_id}", headers=admin_headers).status_code == 200
+    acc = client.put(
+        f"/api/documents/{user_doc_id}/access",
+        headers=admin_headers,
+        json={"access_mode": "restricted", "allowed_user_ids": []},
+    )
+    assert acc.status_code == 200
+    # Once admin revokes access, standard user gets 403
+    assert client.get(f"/api/documents/{user_doc_id}", headers=user_headers).status_code == 403
+
+    # Admin can restrict a standard user from uploading documents
+    users = client.get("/api/auth/users", headers=admin_headers).json()
+    std_user = next(u for u in users if u["username"] == "user")
+    restrict = client.put(
+        f"/api/auth/users/{std_user['id']}/upload-permission",
+        headers=admin_headers,
+        json={"can_upload": False},
+    )
+    assert restrict.status_code == 200
+    assert restrict.json()["can_upload"] is False
+
+    blocked_upload = client.post(
+        "/api/documents/upload",
+        headers=user_headers,
+        files={"file": ("blocked.txt", b"Blocked", "text/plain")},
+    )
+    assert blocked_upload.status_code == 403
+
+    # Admin can re-enable upload permission
+    allow = client.put(
+        f"/api/auth/users/{std_user['id']}/upload-permission",
+        headers=admin_headers,
+        json={"can_upload": True},
+    )
+    assert allow.status_code == 200
+    assert allow.json()["can_upload"] is True
 
 
 def test_upload_rejects_unsupported_file_type(client: TestClient) -> None:

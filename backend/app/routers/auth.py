@@ -7,7 +7,13 @@ from sqlalchemy.orm import Session
 from app.config import Settings, get_settings
 from app.database import get_db
 from app.models import User
-from app.schemas import LoginRequest, LoginResponse, RegisterRequest, UserOut
+from app.schemas import (
+    LoginRequest,
+    LoginResponse,
+    RegisterRequest,
+    UserOut,
+    UserUploadPermissionUpdate,
+)
 from app.services.auth_service import (
     create_access_token,
     get_current_user,
@@ -26,27 +32,33 @@ def register(
     settings: Settings = Depends(get_settings),
 ) -> LoginResponse:
     """Register a new standard user account and return a JWT token."""
+    # Check if the requested username is already taken in PostgreSQL
     existing = db.scalar(select(User).where(User.username == payload.username))
     if existing:
         raise HTTPException(
-            status_code=status.HTTP_409_CONFLICT,
+            status_code=status.HTTP_409_CONFLICT,  # 409 Conflict for duplicate username
             detail="Username is already taken.",
         )
 
     # New sign-ups always receive the standard 'user' role (never super_admin)
     user = User(
-        username=payload.username,
-        password_hash=hash_password(payload.password),
-        role="user",
+        username=payload.username,                  # Validated & trimmed username from schema
+        password_hash=hash_password(payload.password),  # PBKDF2-HMAC-SHA256 salted hash
+        role="user",                                # Enforce standard user role on self-signup
     )
-    db.add(user)
-    db.commit()
-    db.refresh(user)
+    db.add(user)      # Stage new User row in SQLAlchemy session
+    db.commit()       # Persist user to database
+    db.refresh(user)  # Reload to populate auto-generated user.id
 
-    token = create_access_token(user, settings)
+    token = create_access_token(user, settings)  # Issue signed JWT so user is logged in immediately
     return LoginResponse(
         access_token=token,
-        user=UserOut(id=user.id, username=user.username, role=user.role),
+        user=UserOut(
+            id=user.id,
+            username=user.username,
+            role=user.role,
+            can_upload=user.can_upload,
+        ),
     )
 
 
@@ -70,17 +82,23 @@ def login(
     token = create_access_token(user, settings)
     return LoginResponse(
         access_token=token,
-        user=UserOut(id=user.id, username=user.username, role=user.role),
+        user=UserOut(
+            id=user.id,
+            username=user.username,
+            role=user.role,
+            can_upload=user.can_upload,
+        ),
     )
 
 
 @router.get("/me", response_model=UserOut)
 def get_me(current_user: User = Depends(get_current_user)) -> UserOut:
     """Return the currently authenticated user's profile and role."""
-    return UserOut(
+    return UserOut(  # Built directly from the validated JWT user dependency
         id=current_user.id,
         username=current_user.username,
         role=current_user.role,
+        can_upload=current_user.can_upload,
     )
 
 
@@ -90,7 +108,35 @@ def list_standard_users(
     db: Session = Depends(get_db),
 ) -> list[UserOut]:
     """Super Admin only: List all standard user accounts for document access control."""
-    users = db.scalars(
+    users = db.scalars(  # Query all standard users sorted alphabetically by username
         select(User).where(User.role == "user").order_by(User.username.asc())
     ).all()
-    return [UserOut(id=u.id, username=u.username, role=u.role) for u in users]
+    return [
+        UserOut(id=u.id, username=u.username, role=u.role, can_upload=u.can_upload)
+        for u in users
+    ]
+
+
+@router.put("/users/{user_id}/upload-permission", response_model=UserOut)
+def update_user_upload_permission(
+    user_id: int,
+    payload: UserUploadPermissionUpdate,
+    _: User = Depends(require_super_admin),  # RBAC: Super Admin only
+    db: Session = Depends(get_db),
+) -> UserOut:
+    """Super Admin only: Allow or restrict document uploads for a standard user."""
+    user = db.get(User, user_id)
+    if not user or user.role != "user":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Standard user not found.",
+        )
+    user.can_upload = payload.can_upload
+    db.commit()
+    db.refresh(user)
+    return UserOut(
+        id=user.id,
+        username=user.username,
+        role=user.role,
+        can_upload=user.can_upload,
+    )

@@ -4,6 +4,7 @@ import {
   getDocumentAccess,
   listUsers,
   updateDocumentAccess,
+  updateUserUploadPermission,
   type AuthUser,
   type DocumentItem,
 } from '../api/client';
@@ -22,6 +23,7 @@ export function DocumentAccessPanel({
   const [allowedIds, setAllowedIds] = useState<number[]>([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [togglingUserId, setTogglingUserId] = useState<number | null>(null);
   const [savedNotice, setSavedNotice] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,6 +68,23 @@ export function DocumentAccessPanel({
     setAllowedIds((prev) =>
       prev.includes(userId) ? prev.filter((id) => id !== userId) : [...prev, userId]
     );
+  };
+
+  // Toggle whether a standard user is allowed to upload documents
+  const handleToggleUploadPermission = async (target: AuthUser) => {
+    const nextCanUpload = target.can_upload === false;
+    setTogglingUserId(target.id);
+    setError(null);
+    try {
+      const updated = await updateUserUploadPermission(target.id, nextCanUpload);
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to update upload permission.'
+      );
+    } finally {
+      setTogglingUserId(null);
+    }
   };
 
   // Persist updated access rules to PostgreSQL
@@ -182,6 +201,33 @@ export function DocumentAccessPanel({
               'Save Access'
             )}
           </button>
+
+          {users.length > 0 && (
+            <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #e2e8f0' }}>
+              <div className="adm-section-header" style={{ marginBottom: 8 }}>
+                <h2 className="adm-section-title" style={{ fontSize: 12 }}>
+                  User Upload Permissions
+                </h2>
+              </div>
+              <div className="adm-user-checklist">
+                {users.map((u) => {
+                  const allowed = u.can_upload !== false;
+                  return (
+                    <label key={u.id} className="adm-check-row" style={{ justifyContent: 'space-between' }}>
+                      <span>{u.username}</span>
+                      <input
+                        type="checkbox"
+                        checked={allowed}
+                        disabled={togglingUserId === u.id}
+                        onChange={() => handleToggleUploadPermission(u)}
+                        title={allowed ? 'Uploads allowed' : 'Uploads restricted'}
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </>
       )}
     </section>
